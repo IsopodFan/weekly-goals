@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 Weekly Goals</title>
+<meta name="description" content="A weekly goal tracker for 2027: create something, go somewhere cool, exercise five times.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <h1>2027 goals</h1>
+  <span class="stat" id="yearstat">&nbsp;</span>
+  <span class="grow"></span>
+  <span id="msg" role="status"></span>
+  <button class="pill" id="backup" title="Download all your check-ins and photos as one file">Back up</button>
+  <button class="pill" id="restore" title="Load a backup file">Restore</button>
+  <input type="file" id="restorefile" accept="application/json,.json" hidden>
+</header>
+
+<main>
+<section class="hero" aria-labelledby="weektitle">
+  <div class="weekbar">
+    <h2 id="weektitle">Week 1</h2>
+    <span class="dates" id="weekdates"></span>
+    <span class="tag" id="weektag"></span>
+    <div class="nav">
+      <button id="prev" aria-label="Previous week">&larr;</button>
+      <button id="now" class="now">This week</button>
+      <button id="next" aria-label="Next week">&rarr;</button>
+    </div>
+  </div>
+  <div class="goals" id="goals"></div>
+  <button class="scrollcue" id="cue">All weeks &darr;</button>
+</section>
+
+<section class="year" id="year" aria-labelledby="yeartitle">
+  <h2 id="yeartitle">All weeks</h2>
+  <p>Tap a week to see what you did. Weeks with a teal outline hit all three goals.</p>
+  <div class="grid" id="grid"></div>
+  <div class="legend"><span class="l1">Create</span><span class="l2">Explore</span><span class="l3">Exercise</span></div>
+  <p class="foot">Everything is saved in this browser on this device. Use Back up now and then to keep a copy, and Restore to move it to another device.</p>
+</section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
