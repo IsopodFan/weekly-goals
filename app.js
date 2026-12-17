@@ -240,7 +240,7 @@ $("backup").onclick = function () {
   Promise.all(ids.map(function (id) {
     return getPhoto(id).then(function (b) { return b ? blobToDataURL(b).then(function (u) { photos[id] = u; }) : null; });
   })).then(function () {
-    var out = JSON.stringify({ app: "goals2027", v: 1, savedAt: new Date().toISOString(), weeks: state, photos: photos });
+    var out = JSON.stringify({ app: "goals2027", v: 1, savedAt: new Date().toISOString(), weeks: state, months: months, photos: photos });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([out], { type: "application/json" }));
     a.download = "goals-2027-backup-" + new Date().toISOString().slice(0, 10) + ".json";
@@ -260,12 +260,88 @@ $("restorefile").onchange = function () {
     var ids = Object.keys(o.photos || {});
     return Promise.all(ids.map(function (id) { return dataURLToBlob(o.photos[id]).then(function (b) { return putPhoto(id, b); }); })).then(function () {
       state = next; urlCache = {};
+      months = {}; Object.keys(o.months || {}).forEach(function (k) { months[k] = normMonth(o.months[k]); });
+      flushMonths(); renderMonth();
       Object.keys(els).forEach(function (k) { els[k].row.dataset.sig = ""; });
       try { localStorage.setItem(LS_KEY, JSON.stringify({ v: 1, weeks: state })); } catch (e) {}
       render(); msg("Backup restored.");
     });
   }).catch(function () { msg("That file isn't a backup from this site."); });
 };
+
+/* ---------- monthly panel ---------- */
+var LS_M = "goals2027.months.v1";
+var months = {};
+var mon = { y: new Date().getFullYear(), m: new Date().getMonth() };
+function blankMonth() { return { books: [{ title: "", done: false }, { title: "", done: false }], quest: "", questDone: false }; }
+function mkey(d) { return d.y + "-" + pad(d.m + 1); }
+function M(create) {
+  var k = mkey(mon), m = months[k];
+  if (!m) { m = blankMonth(); if (create) months[k] = m; }
+  return m;
+}
+function normMonth(o) {
+  var b = blankMonth(); o = o || {};
+  [0, 1].forEach(function (i) { var x = (o.books || [])[i] || {}; b.books[i] = { title: String(x.title || ""), done: !!x.done }; });
+  b.quest = String(o.quest || ""); b.questDone = !!o.questDone;
+  return b;
+}
+function loadMonths() {
+  try {
+    var o = JSON.parse(localStorage.getItem(LS_M) || "null");
+    if (o && o.months) Object.keys(o.months).forEach(function (k) { months[k] = normMonth(o.months[k]); });
+  } catch (e) {}
+}
+var mTimer;
+function saveMonths() {
+  clearTimeout(mTimer);
+  mTimer = setTimeout(flushMonths, 250);
+}
+function flushMonths() { try { localStorage.setItem(LS_M, JSON.stringify({ v: 1, months: months })); } catch (e) { msg("Couldn't save. This browser may be blocking storage."); } }
+window.addEventListener("pagehide", flushMonths);
+
+function renderMonth() {
+  var m = M(false), d = new Date(mon.y, mon.m, 1);
+  $("mlabel").textContent = d.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  var n = 0;
+  [0, 1].forEach(function (i) {
+    var b = m.books[i], t = $("book-" + (i + 1) + "-title"), c = $("book-" + (i + 1) + "-done");
+    if (document.activeElement !== t) t.value = b.title;
+    c.setAttribute("aria-pressed", b.done ? "true" : "false");
+    t.parentNode.className = "book" + (b.done ? " done" : "");
+    if (b.done) n++;
+  });
+  $("readcount").textContent = n + " of 2";
+  $("readbar").style.width = (n * 50) + "%";
+  var q = $("quest-text"); if (document.activeElement !== q) q.value = m.quest;
+  var qd = $("quest-done"); qd.setAttribute("aria-pressed", m.questDone ? "true" : "false");
+  qd.textContent = m.questDone ? "Completed \u2713" : "Mark complete";
+  $("questcount").textContent = m.questDone ? "Done" : (m.quest.trim() ? "In progress" : "Not set");
+}
+function setSide(open) {
+  document.body.classList.toggle("side-open", open);
+  var s = $("side"); if (open) s.removeAttribute("inert"); else s.setAttribute("inert", "");
+  $("sidetab").setAttribute("aria-expanded", open ? "true" : "false");
+  try { localStorage.setItem("goals2027.sideopen", open ? "1" : "0"); } catch (e) {}
+  if (open) renderMonth();
+}
+function wireMonthly() {
+  $("sidetab").onclick = function () { setSide(!document.body.classList.contains("side-open")); };
+  $("sideclose").onclick = function () { setSide(false); $("sidetab").focus(); };
+  $("mprev").onclick = function () { mon = { y: mon.m === 0 ? mon.y - 1 : mon.y, m: (mon.m + 11) % 12 }; renderMonth(); };
+  $("mnext").onclick = function () { mon = { y: mon.m === 11 ? mon.y + 1 : mon.y, m: (mon.m + 1) % 12 }; renderMonth(); };
+  [0, 1].forEach(function (i) {
+    $("book-" + (i + 1) + "-title").oninput = function () { M(true).books[i].title = this.value; saveMonths(); };
+    $("book-" + (i + 1) + "-done").onclick = function () { var b = M(true).books[i]; b.done = !b.done; saveMonths(); renderMonth(); };
+  });
+  $("quest-text").oninput = function () { M(true).quest = this.value; saveMonths(); renderMonth(); };
+  $("quest-done").onclick = function () { var m = M(true); m.questDone = !m.questDone; saveMonths(); renderMonth(); };
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && document.body.classList.contains("side-open")) { setSide(false); $("sidetab").focus(); }
+  });
+  var open = false; try { open = localStorage.getItem("goals2027.sideopen") === "1"; } catch (e) {}
+  setSide(open && window.innerWidth > 900);
+}
 
 /* ---------- wiring ---------- */
 $("prev").onclick = function () { go(sel - 1); };
@@ -280,6 +356,6 @@ function fromHash() { var m = /^#week-(\d+)$/.exec(location.hash); return m ? Ma
 window.addEventListener("hashchange", function () { var h = fromHash(); if (h && h !== sel) { sel = h; render(); } });
 
 cur = calcCur(); sel = fromHash() || cur;
-loadState(); build(); render();
+loadState(); loadMonths(); build(); render(); wireMonthly(); renderMonth();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
 })();

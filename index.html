@@ -45,6 +45,31 @@
   <p class="foot">Everything is saved in this browser on this device. Use Back up now and then to keep a copy, and Restore to move it to another device.</p>
 </section>
 </main>
+
+<button class="sidetab" id="sidetab" aria-expanded="false" aria-controls="side"><span>Monthly</span></button>
+<aside class="side" id="side" aria-label="Monthly goals" inert>
+  <div class="sidehead">
+    <h2>Monthly goals</h2>
+    <button class="sideclose" id="sideclose" aria-label="Close monthly goals">&times;</button>
+  </div>
+  <div class="monthnav">
+    <button id="mprev" aria-label="Previous month">&larr;</button>
+    <strong id="mlabel"></strong>
+    <button id="mnext" aria-label="Next month">&rarr;</button>
+  </div>
+  <section class="sub" aria-labelledby="readh">
+    <div class="subtop"><h3 id="readh">Reading</h3><span class="count" id="readcount"></span></div>
+    <p class="goalline">Goal: 2 books this month</p>
+    <div class="bar2"><i id="readbar"></i></div>
+    <div class="book"><button class="check" id="book-1-done" aria-pressed="false" aria-label="Finished book 1"></button><input type="text" id="book-1-title" maxlength="120" placeholder="Book 1" aria-label="Book 1 title"></div>
+    <div class="book"><button class="check" id="book-2-done" aria-pressed="false" aria-label="Finished book 2"></button><input type="text" id="book-2-title" maxlength="120" placeholder="Book 2" aria-label="Book 2 title"></div>
+  </section>
+  <section class="sub" aria-labelledby="questh">
+    <div class="subtop"><h3 id="questh">Monthly quest</h3><span class="count" id="questcount"></span></div>
+    <textarea id="quest-text" rows="3" maxlength="300" placeholder="What's this month's quest?" aria-label="Monthly quest"></textarea>
+    <button class="questbtn" id="quest-done">Mark complete</button>
+  </section>
+</aside>
 <script src="app.js"></script>
 </body>
 </html>
