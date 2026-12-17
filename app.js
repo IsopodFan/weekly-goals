@@ -240,7 +240,7 @@ $("backup").onclick = function () {
   Promise.all(ids.map(function (id) {
     return getPhoto(id).then(function (b) { return b ? blobToDataURL(b).then(function (u) { photos[id] = u; }) : null; });
   })).then(function () {
-    var out = JSON.stringify({ app: "goals2027", v: 1, savedAt: new Date().toISOString(), weeks: state, months: months, photos: photos });
+    var out = JSON.stringify({ app: "goals2027", v: 1, savedAt: new Date().toISOString(), weeks: state, months: months, quest: quest, photos: photos });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([out], { type: "application/json" }));
     a.download = "goals-2027-backup-" + new Date().toISOString().slice(0, 10) + ".json";
@@ -262,6 +262,7 @@ $("restorefile").onchange = function () {
       state = next; urlCache = {};
       months = {}; Object.keys(o.months || {}).forEach(function (k) { months[k] = normMonth(o.months[k]); });
       flushMonths(); renderMonth();
+      quest = normQuest(o.quest); flushQuest(); renderQuest(true);
       Object.keys(els).forEach(function (k) { els[k].row.dataset.sig = ""; });
       try { localStorage.setItem(LS_KEY, JSON.stringify({ v: 1, weeks: state })); } catch (e) {}
       render(); msg("Backup restored.");
@@ -313,10 +314,6 @@ function renderMonth() {
   });
   $("readcount").textContent = n + " of 2";
   $("readbar").style.width = (n * 50) + "%";
-  var q = $("quest-text"); if (document.activeElement !== q) q.value = m.quest;
-  var qd = $("quest-done"); qd.setAttribute("aria-pressed", m.questDone ? "true" : "false");
-  qd.textContent = m.questDone ? "Completed \u2713" : "Mark complete";
-  $("questcount").textContent = m.questDone ? "Done" : (m.quest.trim() ? "In progress" : "Not set");
 }
 function setSide(open) {
   document.body.classList.toggle("side-open", open);
@@ -334,13 +331,79 @@ function wireMonthly() {
     $("book-" + (i + 1) + "-title").oninput = function () { M(true).books[i].title = this.value; saveMonths(); };
     $("book-" + (i + 1) + "-done").onclick = function () { var b = M(true).books[i]; b.done = !b.done; saveMonths(); renderMonth(); };
   });
-  $("quest-text").oninput = function () { M(true).quest = this.value; saveMonths(); renderMonth(); };
-  $("quest-done").onclick = function () { var m = M(true); m.questDone = !m.questDone; saveMonths(); renderMonth(); };
+  wireQuest();
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && document.body.classList.contains("side-open")) { setSide(false); $("sidetab").focus(); }
   });
   var open = false; try { open = localStorage.getItem("goals2027.sideopen") === "1"; } catch (e) {}
   setSide(open && window.innerWidth > 900);
+  renderQuest(true);
+}
+
+/* ---------- current quest ---------- */
+var LS_Q = "goals2027.quest.v1";
+var quest = { title: "", tasks: [], reward: "" };
+function normQuest(o) {
+  o = o || {};
+  return {
+    title: String(o.title || ""), reward: String(o.reward || ""),
+    tasks: (Array.isArray(o.tasks) ? o.tasks : []).slice(0, 50).map(function (t) { return { text: String((t && t.text) || ""), done: !!(t && t.done) }; })
+  };
+}
+function loadQuest() {
+  try {
+    var o = JSON.parse(localStorage.getItem(LS_Q) || "null");
+    if (o && o.quest) { quest = normQuest(o.quest); return; }
+    var old = months[mkey({ y: new Date().getFullYear(), m: new Date().getMonth() })]; /* carry over a quest typed in the earlier version */
+    if (old && old.quest) quest.title = old.quest;
+  } catch (e) {}
+}
+var qTimer;
+function saveQuest() { clearTimeout(qTimer); qTimer = setTimeout(flushQuest, 250); }
+function flushQuest() { try { localStorage.setItem(LS_Q, JSON.stringify({ v: 1, quest: quest })); } catch (e) { msg("Couldn't save. This browser may be blocking storage."); } }
+window.addEventListener("pagehide", flushQuest);
+
+function renderQuest(full) {
+  var tot = quest.tasks.length, n = quest.tasks.filter(function (t) { return t.done; }).length;
+  var frac = tot ? n / tot : 0, win = tot > 0 && n === tot, C = 2 * Math.PI * 42;
+  $("qbar").setAttribute("stroke-dashoffset", (C * (1 - frac)).toFixed(2));
+  $("qbig").textContent = n + "/" + tot;
+  $("qring").setAttribute("aria-label", "Quest progress: " + n + " of " + tot + " steps done");
+  $("questcount").textContent = win ? "Complete" : (tot ? "In progress" : "Not started");
+  var w = $("quest-win");
+  if (win) { w.hidden = false; w.textContent = quest.reward.trim() ? "Quest complete! Your reward: " + quest.reward.trim() : "Quest complete! Add a reward below to treat yourself."; }
+  else w.hidden = true;
+  var t = $("quest-title"); if (document.activeElement !== t) t.value = quest.title;
+  var r = $("quest-reward"); if (document.activeElement !== r) r.value = quest.reward;
+  if (!full) return;
+  var ul = $("tasks"); ul.textContent = "";
+  quest.tasks.forEach(function (task, i) {
+    var li = document.createElement("li"); li.className = task.done ? "done" : "";
+    var c = document.createElement("button"); c.className = "check"; c.setAttribute("aria-pressed", task.done ? "true" : "false"); c.setAttribute("aria-label", "Done: step " + (i + 1));
+    c.onclick = function () { task.done = !task.done; saveQuest(); renderQuest(true); };
+    var inp = document.createElement("input"); inp.type = "text"; inp.maxLength = 120; inp.value = task.text; inp.setAttribute("aria-label", "Step " + (i + 1));
+    inp.oninput = function () { task.text = inp.value; saveQuest(); };
+    var x = document.createElement("button"); x.className = "rm"; x.textContent = "\u00d7"; x.setAttribute("aria-label", "Remove step " + (i + 1));
+    x.onclick = function () { quest.tasks.splice(i, 1); saveQuest(); renderQuest(true); };
+    li.appendChild(c); li.appendChild(inp); li.appendChild(x); ul.appendChild(li);
+  });
+}
+function wireQuest() {
+  $("quest-title").oninput = function () { quest.title = this.value; saveQuest(); };
+  $("quest-reward").oninput = function () { quest.reward = this.value; saveQuest(); renderQuest(false); };
+  function add() {
+    var inp = $("task-new"), v = inp.value.trim();
+    if (!v) { inp.focus(); return; }
+    if (quest.tasks.length >= 50) { msg("That's plenty of steps. Finish a few first."); return; }
+    quest.tasks.push({ text: v, done: false }); inp.value = ""; saveQuest(); renderQuest(true); inp.focus();
+  }
+  $("task-add").onclick = add;
+  $("task-new").onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); add(); } };
+  $("quest-new").onclick = function () {
+    if (!quest.title && !quest.tasks.length && !quest.reward) return;
+    if (!window.confirm("Start a new quest? This clears the current quest, its steps and its reward.")) return;
+    quest = { title: "", tasks: [], reward: "" }; $("quest-title").value = ""; $("quest-reward").value = ""; flushQuest(); renderQuest(true);
+  };
 }
 
 /* ---------- wiring ---------- */
@@ -356,6 +419,6 @@ function fromHash() { var m = /^#week-(\d+)$/.exec(location.hash); return m ? Ma
 window.addEventListener("hashchange", function () { var h = fromHash(); if (h && h !== sel) { sel = h; render(); } });
 
 cur = calcCur(); sel = fromHash() || cur;
-loadState(); loadMonths(); build(); render(); wireMonthly(); renderMonth();
+loadState(); loadMonths(); loadQuest(); build(); render(); wireMonthly(); renderMonth();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
 })();

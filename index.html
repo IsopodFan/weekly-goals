@@ -46,28 +46,34 @@
 </section>
 </main>
 
-<button class="sidetab" id="sidetab" aria-expanded="false" aria-controls="side"><span>Monthly</span></button>
-<aside class="side" id="side" aria-label="Monthly goals" inert>
+<button class="sidetab" id="sidetab" aria-expanded="false" aria-controls="side"><span>Goals</span></button>
+<aside class="side" id="side" aria-label="Goals" inert>
   <div class="sidehead">
-    <h2>Monthly goals</h2>
-    <button class="sideclose" id="sideclose" aria-label="Close monthly goals">&times;</button>
-  </div>
-  <div class="monthnav">
-    <button id="mprev" aria-label="Previous month">&larr;</button>
-    <strong id="mlabel"></strong>
-    <button id="mnext" aria-label="Next month">&rarr;</button>
+    <h2>Goals</h2>
+    <button class="sideclose" id="sideclose" aria-label="Close goals panel">&times;</button>
   </div>
   <section class="sub" aria-labelledby="readh">
     <div class="subtop"><h3 id="readh">Reading</h3><span class="count" id="readcount"></span></div>
+    <div class="monthnav">
+      <button id="mprev" aria-label="Previous month">&larr;</button>
+      <strong id="mlabel"></strong>
+      <button id="mnext" aria-label="Next month">&rarr;</button>
+    </div>
     <p class="goalline">Goal: 2 books this month</p>
     <div class="bar2"><i id="readbar"></i></div>
     <div class="book"><button class="check" id="book-1-done" aria-pressed="false" aria-label="Finished book 1"></button><input type="text" id="book-1-title" maxlength="120" placeholder="Book 1" aria-label="Book 1 title"></div>
     <div class="book"><button class="check" id="book-2-done" aria-pressed="false" aria-label="Finished book 2"></button><input type="text" id="book-2-title" maxlength="120" placeholder="Book 2" aria-label="Book 2 title"></div>
   </section>
   <section class="sub" aria-labelledby="questh">
-    <div class="subtop"><h3 id="questh">Monthly quest</h3><span class="count" id="questcount"></span></div>
-    <textarea id="quest-text" rows="3" maxlength="300" placeholder="What's this month's quest?" aria-label="Monthly quest"></textarea>
-    <button class="questbtn" id="quest-done">Mark complete</button>
+    <div class="subtop"><h3 id="questh">Current quest</h3><span class="count" id="questcount"></span></div>
+    <input type="text" class="qtitle" id="quest-title" maxlength="120" placeholder="Name your quest" aria-label="Quest name">
+    <div class="qring" id="qring" role="img"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="42" fill="none" stroke-width="10"/><circle id="qbar" cx="50" cy="50" r="42" fill="none" stroke-width="10" stroke-linecap="round" stroke="var(--c1)" stroke-dasharray="263.89" stroke-dashoffset="263.89" transform="rotate(-90 50 50)"/><text id="qbig" x="50" y="56" text-anchor="middle"></text></svg></div>
+    <ul class="tasks" id="tasks"></ul>
+    <div class="addrow"><input type="text" id="task-new" maxlength="120" placeholder="Add a step" aria-label="New step"><button class="addph" id="task-add">Add</button></div>
+    <label class="rlabel" for="quest-reward">Reward</label>
+    <input type="text" id="quest-reward" maxlength="160" placeholder="What do you get when you finish?">
+    <p class="qwin" id="quest-win" hidden></p>
+    <button class="linkbtn" id="quest-new">Start a new quest</button>
   </section>
 </aside>
 <script src="app.js"></script>
