@@ -5,9 +5,9 @@ var START = new Date(2026, 11, 28); // Monday, Dec 28 2026 = Week 1
 var NWEEKS = 53;
 var LS_KEY = "goals2027.v1";
 var GOALS = [
-  { key: "create", title: "Create something", sub: "Art, writing, anything you made", max: 1, color: "var(--c1)", note: "createNote", photos: "createPhotos", ph: "What did you make?" },
-  { key: "explore", title: "Go somewhere cool", sub: "Nature, a museum, somewhere new", max: 1, color: "var(--c2)", note: "whereNote", photos: "coolPhotos", ph: "Where did you go?" },
-  { key: "workouts", title: "Exercise 5 times", sub: "Any workout counts", max: 5, color: "var(--c3)", note: "workoutNote", photos: "workoutPhotos", ph: "What did you do?" }
+  { key: "create", title: "Create", max: 1, color: "var(--c1)", note: "createNote", photos: "createPhotos", ph: "What did you make?" },
+  { key: "explore", title: "Explore", max: 1, color: "var(--c2)", note: "whereNote", photos: "coolPhotos", ph: "Where did you go?" },
+  { key: "workouts", title: "Exercise", max: 5, color: "var(--c3)", note: "workoutNote", photos: "workoutPhotos", ph: "What did you do?" }
 ];
 var state = {};
 var sel = 1, cur = 1;
@@ -118,9 +118,8 @@ function build() {
   var host = $("goals");
   GOALS.forEach(function (g) {
     var c = document.createElement("article"); c.className = "goal"; c.id = "goal-" + g.key;
-    c.innerHTML = '<h3></h3><p class="sub"></p><div class="ring" role="img"></div><div class="ctrls"></div><input class="note" type="text" maxlength="200" id="note-' + g.key + '"><div class="photos"><div class="main"></div><div class="row"></div></div>';
+    c.innerHTML = '<h3></h3><div class="ring" role="img"></div><div class="ctrls"></div><input class="note" type="text" maxlength="200" id="note-' + g.key + '"><div class="photos"><div class="main"></div><div class="row"></div></div>';
     c.querySelector("h3").textContent = g.title;
-    c.querySelector(".sub").textContent = g.sub;
     c.querySelector(".ring").innerHTML = ringSVG(g.color);
     var ctrls = c.querySelector(".ctrls");
     if (g.max === 1) {
